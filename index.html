@@ -35,11 +35,11 @@
   nav a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 700; }
   main { width: 816px; max-width: 100%; background: var(--page); border: 1px solid var(--line);
     box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 72px 84px; }
-  main h2.title { font-size: 30px; font-weight: 400; margin: 0 0 4px; }
+  main h2.title { font-size: 30px; font-weight: 400; margin: 0 0 20px; }
   .lede { color: var(--muted); margin: 0 0 28px; }
   section { padding-top: 28px; margin-top: 28px; border-top: 1px solid var(--line); scroll-margin-top: 70px; }
   section h3 { font-size: 20px; font-weight: 400; margin: 0 0 6px; }
-  section h3 span { color: var(--muted); margin-right: 8px; }
+  section h3 > span:first-child { color: var(--muted); margin-right: 8px; }
   section > p { margin: 0 0 16px; }
   .hint { color: var(--muted); font-size: 13px; }
   /* fields */
@@ -69,6 +69,17 @@
   pre#summary { white-space: pre-wrap; background: #f7f8fa; border: 1px solid var(--line); border-radius: 4px;
     padding: 14px 16px; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; max-height: 360px; overflow: auto; }
   .actions { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 10px; padding: 2px 8px; margin-left: 10px; vertical-align: middle; white-space: nowrap; }
+  .tag.ok { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+  .tag.opt { color: var(--warn); background: var(--warn-soft); border-color: var(--warn); }
+  td.why { color: var(--muted); font-size: 13px; }
+  .check { list-style: none; padding: 0; margin: 8px 0 0; }
+  .check li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .check li::before { content: ""; width: 14px; height: 14px; border: 1.5px solid var(--muted); border-radius: 3px; flex: none; }
+  .fine { margin-top: 36px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .fine p { margin: 0 0 4px; }
+  sup { font-size: 10px; color: var(--muted); }
   .seq { list-style: none; padding: 0; margin: 8px 0 0; }
   .seq li { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
   .seq .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12px;
@@ -90,7 +101,7 @@
   </div>
   <div class="spacer"></div>
   <div class="progress" title="Sections completed"><i id="bar"></i></div>
-  <span class="sub" id="pct">0 of 7</span>
+  <span class="sub" id="pct">0 of 5</span>
   <button onclick="window.print()">Print</button>
   <button class="primary" onclick="location.hash='#s-summary'">Review</button>
 </div>
@@ -103,7 +114,6 @@
 
   <main>
     <h2 class="title">Transition planning</h2>
-    <p class="lede">Prepared with your Emergent forward deployed engineer</p>
 
     <p>You have told us you are considering running your application outside Emergent. If that is the right
       decision for you, we want to be prepared to serve you well through it: no lost data, no surprise
@@ -117,6 +127,8 @@
       <h3><span>1</span>What is prompting the move</h3>
       <p>Pick everything that applies. Candid answers help us most, including the uncomfortable ones.</p>
       <div class="chips" data-k="reasons" data-multi></div>
+      <div class="field" id="otherWrap" hidden style="margin-top:12px"><label for="otherText">Tell us what it is</label>
+        <input type="text" id="otherText" data-k="otherText" placeholder="In your own words"></div>
       <div id="offers"></div>
       <label class="q" for="whyText">What would have had to be different for you to stay?</label>
       <textarea id="whyText" data-k="whyText"></textarea>
@@ -134,36 +146,20 @@
       <span class="q">Who will operate it day to day?</span><div class="chips" data-k="operator"></div>
     </section>
 
-    <section id="s-owners" data-title="Who will own what" data-need="owners">
-      <h3><span>3</span>Who will own what</h3>
-      <p>Emergent handles each of these for you today. After the move, each needs a named owner. Anything left
-        as not decided is a risk we will raise with you before cutover.</p>
-      <table><thead><tr><th>Responsibility</th><th style="width:210px">Owner after the move</th></tr></thead>
-        <tbody id="owners"></tbody></table>
-      <div class="note warn" id="ownerNote" hidden></div>
-    </section>
-
     <section id="s-cost" data-title="What it will cost to run" data-need="traffic">
-      <h3><span>4</span>What it will cost to run</h3>
+      <h3><span>3</span>What it will cost to run</h3>
       <p>An indicative monthly figure for the setup you described in section 2, so the comparison is made on
-        like-for-like numbers. Adjust the assumptions to match your plans.</p>
-      <span class="q">Monthly traffic</span><div class="chips" data-k="traffic"></div>
+        like-for-like numbers. Change the answers below to match your plans.</p>
+      <span class="q">Monthly traffic, requests</span><div class="chips" data-k="traffic"></div>
       <span class="q">Should the app survive the loss of a server?</span><div class="chips" data-k="ha"></div>
       <span class="q">Do you need point-in-time recovery for the database?</span><div class="chips" data-k="pitr"></div>
       <span class="q">Separate staging environment?</span><div class="chips" data-k="staging"></div>
-      <div class="grid" style="margin-top:16px">
-        <div class="field"><label for="dbGB">Database size, GB (we will confirm from your app)</label><input type="number" min="0" id="dbGB" data-k="dbGB" placeholder="5"></div>
-        <div class="field"><label for="storGB">Uploaded files, GB (we will confirm from your app)</label><input type="number" min="0" id="storGB" data-k="storGB" placeholder="10"></div>
-      </div>
-      <table><thead><tr><th>Item</th><th class="num">USD / month</th></tr></thead><tbody id="costRows"></tbody></table>
+      <table><thead><tr><th>Item</th><th>Why</th><th class="num">USD / month<sup>*</sup></th></tr></thead><tbody id="costRows"></tbody></table>
       <div class="totals" id="totals"></div>
-      <p class="hint" style="margin-top:12px">Indicative figures from public list prices, rounded. Not a quote.
-        Taxes, support plans and reserved-capacity discounts are not included.</p>
-      <p class="hint" id="assumed"></p>
     </section>
 
     <section id="s-process" data-title="Process">
-      <h3><span>5</span>Process</h3>
+      <h3><span>4</span>Process</h3>
       <p>This is the sequence we recommend. Everything up to the freeze happens beside your live app, so your
         users notice nothing until the last two steps. If your team prefers a different order, move the steps
         or describe your own below.</p>
@@ -177,18 +173,18 @@
     </section>
 
     <section id="s-cutover" data-title="Cutover preferences" data-need="downtime">
-      <h3><span>6</span>Cutover preferences</h3>
+      <h3><span>5</span>Cutover preferences</h3>
       <span class="q">How much downtime can you accept on the day?</span><div class="chips" data-k="downtime"></div>
       <div class="grid" style="margin-top:16px">
         <div class="field"><label for="date">Target date</label><input type="date" id="date" data-k="date"></div>
-        <div class="field"><label for="rollback">Days to keep the Emergent app as a fallback</label><input type="number" min="0" id="rollback" data-k="rollback" placeholder="14"></div>
+        <div class="field"><label for="rollback">Days to keep the Emergent app as a fallback (default 40, after the target date)</label><input type="number" min="0" id="rollback" data-k="rollback" placeholder="40"></div>
       </div>
       <label class="q" for="notes">Anything else we should plan around?</label>
       <textarea id="notes" data-k="notes" placeholder="Compliance deadlines, launches, contracts, seasonal peaks"></textarea>
     </section>
 
     <section id="s-project" data-title="Your project and contact" data-need="project,poc,email">
-      <h3><span>7</span>Your project and contact</h3>
+      <h3><span>6</span>Your project and contact</h3>
       <p>Last, who we should plan this with.</p>
       <div class="grid">
         <div class="field"><label for="project">Project or app name</label><input type="text" id="project" data-k="project"></div>
@@ -197,29 +193,49 @@
         <div class="field"><label for="poc">Named point of contact</label><input type="text" id="poc" data-k="poc" placeholder="Name and role"></div>
         <div class="field"><label for="email">Contact email</label><input type="email" id="email" data-k="email"></div>
         <div class="field"><label for="phone">Contact phone</label><input type="text" id="phone" data-k="phone" placeholder="With country code"></div>
-        <div class="field"><label for="hours">Availability hours</label><input type="text" id="hours" data-k="hours" placeholder="e.g. Mon to Fri, 10:00 to 18:00 IST"></div>
+        <div class="field"><label for="hours">Availability hours (CST)</label><input type="text" id="hours" data-k="hours" placeholder="e.g. Mon to Fri, 10:00 to 18:00 CST"></div>
       </div>
+    </section>
+
+    <section id="s-owners" data-title="Who will own what">
+      <h3><span>7</span>Checklist for you: who will own what<span class="tag opt">Optional, skip if undecided</span></h3>
+      <p>Emergent handles each of these for you today. After the move, each needs a named owner. You can skip
+        this for now; anything without an owner is something we will raise with you before cutover.</p>
+      <table><thead><tr><th>Responsibility</th><th>Why it matters</th><th style="width:210px">Owner after the move</th></tr></thead>
+        <tbody id="owners"></tbody></table>
+      <div class="note warn" id="ownerNote" hidden></div>
+    </section>
+
+    <section id="s-fde" data-title="Checklist for your Emergent engineer">
+      <h3><span>8</span>Checklist for your Emergent engineer<span class="tag ok">No action needed from you</span></h3>
+      <p>What your engineer prepares and hands over on our side, so you can see what to expect.</p>
+      <ul class="check" id="fde"></ul>
     </section>
 
     <section id="s-summary" data-title="Summary">
       <h3>Summary</h3>
-      <p>Nothing leaves this page until you press send. That opens an email draft to your Emergent engineer with the summary below.</p>
+      <p>When you are done, copy the summary and send it to your engineer so we can be prepared.</p>
       <pre id="summary"></pre>
       <div class="actions">
-        <button class="primary" id="copy">Send the summary to my engineer</button>
-        <button id="download">Download as JSON</button>
-        <span class="hint" id="copied"></span>
+        <button class="primary" id="copy">Copy summary</button>
+        <span class="hint" id="copied" role="status"></span>
       </div>
     </section>
+
+    <div class="fine">
+      <p><sup>*</sup> Indicative figures from public list prices, rounded. Not a quote. Taxes, support plans and
+        reserved-capacity discounts are not included.</p>
+      <p id="assumed"></p>
+    </div>
   </main>
 </div>
 
 <script>
 // ---------- Content: edit copy and rates here ----------
 const OPTIONS = {
-  reasons: [['workflow', 'I prefer my own coding tools'], ['cost', 'Cost'], ['control', 'Need my own cloud'],
+  reasons: [['collab', 'Several people cannot work on the same project'], ['workflow', 'I prefer my own coding tools'], ['cost', 'Cost'], ['control', 'Need my own cloud'],
             ['compliance', 'Compliance and residency'], ['reliability', 'Reliability or performance'],
-            ['feature', 'A missing feature'], ['collab', 'Several people cannot work on the same project'], ['other', 'Something else']],
+            ['feature', 'A missing feature'], ['other', 'Something else']],
   cloud: [['aws', 'AWS'], ['gcp', 'Google Cloud'], ['azure', 'Azure'], ['do', 'DigitalOcean'], ['unsure', 'Not decided']],
   compute: [['containers', 'Managed containers (e.g. AWS ECS Fargate)'], ['vm', 'Virtual machines (e.g. AWS EC2)'], ['k8s', 'Kubernetes (e.g. AWS EKS)'], ['unsure', 'Not decided']],
   dbhost: [['atlas', 'MongoDB Atlas (Emergent integrated transfer, fastest)'], ['docdb-aws', 'Amazon DocumentDB'], ['docdb-azure', 'Azure DocumentDB'],
@@ -227,7 +243,7 @@ const OPTIONS = {
   objstore: [['s3', 'Amazon S3'], ['gcs', 'Google Cloud Storage (GCS)'], ['azure', 'Azure Blob Storage'], ['s3compat', 'S3-compatible (e.g. Cloudflare R2, MinIO)'], ['unsure', 'Not decided']],
   secrets: [['cloud', 'Cloud provider secret store (e.g. AWS Secrets Manager)'], ['k8s', 'Kubernetes secrets'], ['env', 'Environment variables on the server'], ['unsure', 'Not decided']],
   operator: [['inhouse', 'In-house engineers'], ['agency', 'An agency or contractor'], ['founder', 'Me'], ['unsure', 'Not decided']],
-  traffic: [['xs', 'Under 10k requests'], ['s', 'Under 50k'], ['low', 'Under 100k'], ['med', '100k to 2M'], ['high', 'Over 2M'], ['unsure', 'Not sure']],
+  traffic: [['xs', '<10K'], ['s', '<50K'], ['low', '<100K'], ['med', '100K to 2M'], ['high', '>2M'], ['unsure', 'Not sure']],
   ha: [['yes', 'Yes'], ['no', 'No']],
   pitr: [['yes', 'Yes'], ['no', 'No']],
   staging: [['yes', 'Yes'], ['no', 'No']],
@@ -303,8 +319,13 @@ const OFFERS = {
 const DEFAULT_OFFER = { title: 'Let us look at this first',
   body: 'Your engineer will review this with you before any migration work starts. Some of these have a fix that is quicker than a move.' };
 
-// Set this to the FDE's address before sharing; empty opens a draft with no recipient.
-const ENGINEER_EMAIL = '';
+// What the Emergent engineer hands over. Shown read-only to the customer.
+const FDE_CHECKLIST = [
+  'Preview database handover', 'Production database handover',
+  'Preview object store assets', 'Production object store assets',
+  'Secrets [self-serve]', 'Dependent on the Emergent LLM key?', 'Dependent on Emergent sign-in?',
+  'Instructions for configuring the load balancer', 'DNS switchover [self-serve]',
+];
 
 // Indicative USD list prices per month. Verify before sharing externally.
 const RATES = {
@@ -319,6 +340,7 @@ const RATES = {
   traffic: { xs: { vms: 1, egressGB: 5, logs: 5 }, s: { vms: 1, egressGB: 20, logs: 10 }, low: { vms: 1, egressGB: 50, logs: 15 }, med: { vms: 2, egressGB: 300, logs: 50 }, high: { vms: 4, egressGB: 1500, logs: 150 } },
   engineerRate: 20,          // USD per hour, fixed
   emergentPlan: [20, 220],   // USD per month, lowest to highest plan
+  assumedDbGB: 5, assumedStorGB: 10,   // until the audit confirms real sizes
   migrationHours: 80,   // one-time: 10 working days of DevOps
   opsHours: { base: 6, ha: 4, k8s: 12, selfDb: 10, pitr: 2 },
 };
@@ -344,9 +366,9 @@ function estimate(s) {
   const c = RATES.cloud[s.cloud] || RATES.cloud.aws;
   const t = RATES.traffic[s.traffic] || RATES.traffic.med;   // 'unsure' is priced as the middle tier
   const envs = s.staging === 'yes' ? 2 : 1, ha = s.ha === 'yes', k8s = s.compute === 'k8s', self = s.dbhost === 'self';
-  const dbGB = num(s.dbGB, 5), storGB = num(s.storGB, 10);
+  const dbGB = RATES.assumedDbGB, storGB = RATES.assumedStorGB;
   const vms = Math.max(t.vms, k8s ? 3 : ha ? 2 : 1);
-  const rows = [['Application servers', vms * envs + ' servers across ' + envs + ' environment' + (envs > 1 ? 's' : ''), vms * c.vm * envs]];
+  const rows = [['Application servers', vms * envs + (vms * envs > 1 ? ' servers across ' : ' server in ') + envs + ' environment' + (envs > 1 ? 's' : ''), vms * c.vm * envs]];
   if (k8s && c.k8s) rows.push(['Kubernetes control plane', 'Charged per cluster', c.k8s * envs]);
   rows.push(['Load balancer and outbound gateway', 'Fixed charges before any traffic', (c.lb + c.nat) * envs]);
   let db;
@@ -394,14 +416,15 @@ function buildControls() {
   const body = $('#owners');
   RESPONSIBILITIES.forEach(([id, name, why]) => {
     const tr = body.insertRow();
-    const td = tr.insertCell(); td.textContent = name;
-    const sm = document.createElement('small'); sm.textContent = why; td.appendChild(sm);
+    tr.insertCell().textContent = name;
+    const w = tr.insertCell(); w.className = 'why'; w.textContent = why;
     const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Owner for ' + name);
     OWNER_CHOICES.forEach(([v, t]) => sel.add(new Option(t, v)));
     sel.value = state.owners[id] || '';
     sel.onchange = () => { state.owners[id] = sel.value; save(); };
     tr.insertCell().appendChild(sel);
   });
+  FDE_CHECKLIST.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('#fde').appendChild(li); });
   $$('section').forEach(sec => {
     const a = document.createElement('a'); a.href = '#' + sec.id; a.textContent = sec.dataset.title; $('#outline').appendChild(a);
   });
@@ -435,7 +458,6 @@ function renderSeq(focus) {
 }
 
 function filled(key) {
-  if (key === 'owners') return RESPONSIBILITIES.every(r => state.owners[r[0]]);
   const v = state[key]; return Array.isArray(v) ? v.length > 0 : !!v;
 }
 
@@ -443,6 +465,7 @@ function render() {
   $$('.chips').forEach(box => { const v = state[box.dataset.k];
     $$('.chip', box).forEach(b => b.setAttribute('aria-pressed', Array.isArray(v) ? v.includes(b.dataset.v) : v === b.dataset.v)); });
 
+  $('#otherWrap').hidden = !(state.reasons || []).includes('other');
   const offers = $('#offers'); offers.textContent = '';
   (state.reasons || []).forEach(r => {
     const o = OFFERS[r] || DEFAULT_OFFER;
@@ -453,61 +476,61 @@ function render() {
 
   $('#docdbNote').hidden = !(state.dbhost || '').startsWith('docdb');
   const open = RESPONSIBILITIES.filter(r => !state.owners[r[0]] || state.owners[r[0]] === 'none').length;
-  const on = $('#ownerNote'); on.hidden = open === 0;
+  const answered = RESPONSIBILITIES.filter(r => state.owners[r[0]]).length;
+  const on = $('#ownerNote'); on.hidden = open === 0 || answered === 0;   // stay quiet if the section was skipped
   on.textContent = open + ' of ' + RESPONSIBILITIES.length + ' responsibilities have no owner yet.';
 
   const e = estimate(state), rows = $('#costRows'); rows.textContent = '';
   e.rows.forEach(([name, detail, amt]) => {
-    const tr = rows.insertRow(); const td = tr.insertCell(); td.textContent = name;
-    const sm = document.createElement('small'); sm.textContent = detail; td.appendChild(sm);
+    const tr = rows.insertRow(); tr.insertCell().textContent = name;
+    const w = tr.insertCell(); w.className = 'why'; w.textContent = detail;
     const n = tr.insertCell(); n.className = 'num'; n.textContent = usd(amt);
   });
-  const tr = rows.insertRow(); tr.className = 'total'; tr.insertCell().textContent = 'Infrastructure on ' + e.cloud;
+  const tr = rows.insertRow(); tr.className = 'total'; tr.insertCell().textContent = 'Infrastructure on ' + e.cloud; tr.cells[0].colSpan = 2;
   const n = tr.insertCell(); n.className = 'num'; n.textContent = usd(e.infra);
   const [lo, hi] = RATES.emergentPlan, signed = n => (n >= 0 ? '+' : '-') + usd(Math.abs(n));
-  const cards = [[usd(e.infra), 'Infrastructure per month'], [usd(e.people), e.hours + ' engineer hours per month to operate it'],
+  const cards = [[usd(e.infra), 'Infrastructure per month'], [usd(e.people), e.hours + ' engineer hours per month to operate it', 1],
     [usd(e.total), 'Total per month on your own cloud'],
-    [usd(lo) + ' to ' + usd(hi), 'Emergent plans per month'],
+    [usd(lo) + ' to ' + usd(hi), 'Emergent plans per month', 1],
     [signed(e.total - hi) + ' to ' + signed(e.total - lo), 'Difference per month'],
-    [usd(e.oneTime), 'One-time cost of moving: ' + RATES.migrationHours + ' DevOps hours (10 days)']];
-  $('#assumed').textContent = 'Rates assumed: engineer time at ' + usd(RATES.engineerRate) + ' an hour; Emergent plans from ' + usd(lo) + ' to ' + usd(hi) +
-    ' a month; moving takes ' + RATES.migrationHours + ' DevOps hours.';
+    [usd(e.oneTime), 'One-time cost of moving: ' + RATES.migrationHours + ' DevOps hours (10 days)', 1]];
+  $('#assumed').textContent = '** Rates assumed: engineer time at ' + usd(RATES.engineerRate) + ' an hour; Emergent plans from ' + usd(lo) + ' to ' + usd(hi) +
+    ' a month; moving takes ' + RATES.migrationHours + ' DevOps hours; database ' + RATES.assumedDbGB + ' GB and uploaded files ' + RATES.assumedStorGB +
+    ' GB until we confirm the real sizes from your app.';
   const tot = $('#totals'); tot.textContent = '';
-  cards.forEach(([big, small]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = big;
-    const s = document.createElement('span'); s.textContent = small; d.append(b, s); tot.appendChild(d); });
+  cards.forEach(([big, small, mark]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = big;
+    const s = document.createElement('span'); s.textContent = small;
+    if (mark) { const m = document.createElement('sup'); m.textContent = '**'; s.appendChild(m); } d.append(b, s); tot.appendChild(d); });
 
   const secs = $$('section[data-need]'), done = secs.filter(s => s.dataset.need.split(',').every(filled)).length;
   $('#bar').style.width = (100 * done / secs.length) + '%'; $('#pct').textContent = done + ' of ' + secs.length;
-  $('#summary').textContent = summaryText(e, open);
+  $('#summary').textContent = summaryText(e, open, answered);
 }
 
-function summaryText(e, open) {
+function summaryText(e, open, answered) {
   const s = state, pick = k => labelOf(k, s[k]) || 'not answered';
-  const owners = RESPONSIBILITIES.map(r => '  ' + r[1] + ': ' + ((OWNER_CHOICES.find(o => o[0] === (s.owners[r[0]] || '')) || [])[1] || 'Select').replace('Select', 'not answered'));
+  const owners = RESPONSIBILITIES.map(r => { const v = s.owners[r[0]] || '', done = v && v !== 'none';
+    return '  [' + (done ? 'x' : ' ') + '] ' + r[1] + ': ' + (done ? OWNER_CHOICES.find(o => o[0] === v)[1] : 'not decided'); });
   return [
     'TRANSITION PLANNING: ' + (s.project || 'unnamed project'),
     'URL: ' + (s.url || '-') + '   Dev team size: ' + (s.teamSize || '-'),
     'Point of contact: ' + (s.poc || '-') + ' <' + (s.email || '-') + '>  ' + (s.phone || '-') + '   Available: ' + (s.hours || '-'),
     '',
-    'Reasons: ' + ((s.reasons || []).map(r => labelOf('reasons', r)).join('; ') || 'not answered'),
+    'Reasons: ' + ((s.reasons || []).map(r => labelOf('reasons', r) + (r === 'other' && s.otherText ? ' (' + s.otherText + ')' : '')).join('; ') || 'not answered'),
     'What would have kept them: ' + (s.whyText || '-'),
     '',
     'Target: ' + pick('cloud') + ', ' + pick('compute') + ', database: ' + pick('dbhost') + ', object storage: ' + pick('objstore') + ', secrets: ' + pick('secrets') + ', operated by: ' + pick('operator'),
-    'Database: ' + num(s.dbGB, 5) + ' GB   Files: ' + num(s.storGB, 10) + ' GB (customer estimate, confirm in audit)',
-    '',
-    'Ownership after the move (' + open + ' open):', ...owners,
-    '',
-    'Indicative run cost: ' + usd(e.infra) + ' infrastructure + ' + usd(e.people) + ' operations (' + e.hours + ' h) = ' + usd(e.total) + ' per month',
-    'One-time cost of moving: ' + usd(e.oneTime) + ' (' + RATES.migrationHours + ' DevOps hours)',
-    'Rates assumed: ' + usd(RATES.engineerRate) + '/h engineer time; Emergent plans ' + usd(RATES.emergentPlan[0]) + ' to ' + usd(RATES.emergentPlan[1]) + ' per month',
-    'Assumptions: traffic ' + pick('traffic') + ', survive server loss ' + pick('ha') + ', point-in-time recovery ' + pick('pitr') + ', staging ' + pick('staging'),
     '',
     'Sequence (' + (seqChanged() ? 'customer changed the order' : 'recommended order') + '):',
     ...seqOrder().map((id, i) => '  ' + (i + 1) + '. ' + STEPS.find(x => x[0] === id)[1]),
     'Sequence notes: ' + (s.seqText || '-'),
     '',
-    'Cutover: downtime ' + pick('downtime') + ', target date ' + (s.date || '-') + ', fallback kept ' + num(s.rollback, 14) + ' days',
+    'Cutover: downtime ' + pick('downtime') + ', target date ' + (s.date || '-') + ', fallback kept ' + num(s.rollback, 40) + ' days after the target date',
     'Notes: ' + (s.notes || '-'),
+    '',
+    ...(answered ? ['Self checklist, who will own what (' + open + ' open):', ...owners] : ['Self checklist: to be decided later']),
+    '',
+    'Engineer checklist:', ...FDE_CHECKLIST.map(t => '  [ ] ' + t),
   ].join('\n');
 }
 
@@ -515,16 +538,12 @@ function summaryText(e, open) {
 buildControls(); render(); renderSeq();
 $('#seqReset').onclick = () => { state.seq = []; save(); renderSeq(); };
 $('#copy').onclick = async () => {
-  const text = $('#summary').textContent; let copied = true;
-  try { await navigator.clipboard.writeText(text); } catch (e) { copied = false; }
-  location.href = 'mailto:' + ENGINEER_EMAIL + '?subject=' + encodeURIComponent('Transition planning: ' + (state.project || 'our project')) +
-    '&body=' + encodeURIComponent(text);
-  $('#copied').textContent = 'Email draft opened.' + (copied ? ' The summary is also copied, in case the draft is cut short.' : '');
-};
-$('#download').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ answers: state, estimate: estimate(state) }, null, 2)], { type: 'application/json' }));
-  a.download = 'transition-planning.json'; a.click(); URL.revokeObjectURL(a.href);
+  const pre = $('#summary');
+  try { await navigator.clipboard.writeText(pre.textContent); $('#copied').textContent = 'Copied. Paste it into a message to your engineer.'; }
+  catch (e) {   // clipboard blocked (e.g. opened as a local file in some browsers): select it so a manual copy works
+    const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    $('#copied').textContent = 'Summary selected. Press Ctrl+C or Cmd+C to copy.';
+  }
 };
 const spy = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting)
   $$('#outline a').forEach(a => a.classList.toggle('on', a.hash === '#' + en.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
