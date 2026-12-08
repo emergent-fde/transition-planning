@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transition planning | Emergent</title>
+<style>
+  :root {
+    --canvas: #f3f5f8; --page: #fff; --ink: #1f2328; --muted: #5f6772; --line: #dfe3e8;
+    --accent: #0b6e69; --accent-soft: #e6f3f2; --warn: #9a5b00; --warn-soft: #fff5e0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink);
+    font: 15px/1.6 Arial, "Helvetica Neue", Helvetica, sans-serif; }
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+  .doc-icon { width: 26px; height: 32px; border-radius: 3px; background: var(--accent); position: relative; flex: none; }
+  .doc-icon::before { content: ""; position: absolute; left: 6px; right: 6px; top: 10px; height: 2px; background: #fff;
+    box-shadow: 0 5px 0 #fff, 0 10px 0 #fff; }
+  .bar h1 { font-size: 17px; font-weight: 400; margin: 0; }
+  .bar .sub { font-size: 12px; color: var(--muted); }
+  .bar .spacer { flex: 1; }
+  .progress { width: 140px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  button { font: inherit; cursor: pointer; border-radius: 18px; padding: 6px 16px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .chip:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* layout */
+  .wrap { display: flex; gap: 24px; justify-content: center; padding: 24px 16px 80px; }
+  nav { width: 220px; flex: none; position: sticky; top: 72px; align-self: flex-start; font-size: 13px; }
+  nav .label { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; margin-bottom: 8px; }
+  nav a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid transparent; }
+  nav a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 700; }
+  main { width: 816px; max-width: 100%; background: var(--page); border: 1px solid var(--line);
+    box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 72px 84px; }
+  main h2.title { font-size: 30px; font-weight: 400; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 28px; }
+  section { padding-top: 28px; margin-top: 28px; border-top: 1px solid var(--line); scroll-margin-top: 70px; }
+  section h3 { font-size: 20px; font-weight: 400; margin: 0 0 6px; }
+  section h3 span { color: var(--muted); margin-right: 8px; }
+  section > p { margin: 0 0 16px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  /* fields */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .field label, .q { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .q { margin-top: 16px; }
+  input[type=text], input[type=email], input[type=date], input[type=number], select, textarea {
+    width: 100%; font: inherit; color: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  textarea { min-height: 84px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); border-radius: 16px; padding: 5px 14px; background: #fff; font-size: 14px; }
+  .chip[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .note { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 12px 16px; margin-top: 12px; border-radius: 0 4px 4px 0; }
+  .note b { display: block; }
+  .note.warn { background: var(--warn-soft); border-left-color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border: 1px solid var(--line); vertical-align: top; }
+  th { background: #f7f8fa; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td small { color: var(--muted); display: block; }
+  tr.total td { font-weight: 700; background: #f7f8fa; }
+  td select { padding: 4px 6px; font-size: 13px; }
+  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .totals div { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .totals b { display: block; font-size: 22px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .totals span { font-size: 12px; color: var(--muted); }
+  pre#summary { white-space: pre-wrap; background: #f7f8fa; border: 1px solid var(--line); border-radius: 4px;
+    padding: 14px 16px; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; max-height: 360px; overflow: auto; }
+  .actions { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  .seq { list-style: none; padding: 0; margin: 8px 0 0; }
+  .seq li { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
+  .seq .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12px;
+    font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+  .seq .t { flex: 1; } .seq .t small { display: block; color: var(--muted); }
+  .seq button { padding: 2px 9px; border-radius: 4px; } .seq button:disabled { opacity: .35; cursor: default; }
+  @media (max-width: 1100px) { nav { display: none; } }
+  @media (max-width: 760px) { main { padding: 32px 22px; } .grid, .totals { grid-template-columns: 1fr; } .progress { display: none; } }
+  @media print { .bar, nav, .actions { display: none; } body { background: #fff; } main { border: 0; box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="doc-icon" aria-hidden="true"></div>
+  <div>
+    <h1>Transition planning</h1>
+    <div class="sub" id="saved">Not saved yet</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="progress" title="Sections completed"><i id="bar"></i></div>
+  <span class="sub" id="pct">0 of 7</span>
+  <button onclick="window.print()">Print</button>
+  <button class="primary" onclick="location.hash='#s-summary'">Review</button>
+</div>
+
+<div class="wrap">
+  <nav aria-label="Outline">
+    <div class="label">Outline</div>
+    <div id="outline"></div>
+  </nav>
+
+  <main>
+    <h2 class="title">Transition planning</h2>
+    <p class="lede">Prepared with your Emergent forward deployed engineer</p>
+
+    <p>You have told us you are considering running your application outside Emergent. If that is the right
+      decision for you, we want to be prepared to serve you well through it: no lost data, no surprise
+      downtime, and nothing discovered on cutover day.</p>
+    <p>This document collects what we need to plan that properly. It also lists the work Emergent does for you
+      in the background today, because it is easy to forget that work exists until someone has to pick it up.
+      It takes about ten minutes, and it saves as you type.
+      <b>When you are done, copy the summary and send it to your engineer so we can be prepared.</b></p>
+
+    <section id="s-why" data-title="What is prompting the move" data-need="reasons">
+      <h3><span>1</span>What is prompting the move</h3>
+      <p>Pick everything that applies. Candid answers help us most, including the uncomfortable ones.</p>
+      <div class="chips" data-k="reasons" data-multi></div>
+      <div id="offers"></div>
+      <label class="q" for="whyText">What would have had to be different for you to stay?</label>
+      <textarea id="whyText" data-k="whyText"></textarea>
+    </section>
+
+    <section id="s-target" data-title="Where you are heading" data-need="cloud,compute,dbhost,objstore,secrets">
+      <h3><span>2</span>Where you are heading</h3>
+      <span class="q">Cloud provider</span><div class="chips" data-k="cloud"></div>
+      <span class="q">How will the application run there?</span><div class="chips" data-k="compute"></div>
+      <span class="q">Where will the database live?</span><div class="chips" data-k="dbhost"></div>
+      <div class="note warn" id="docdbNote" hidden><b>DocumentDB is MongoDB-compatible, not MongoDB.</b>
+        Some operators, index types and transactions behave differently. We will test your app against it before cutover, which adds time to the plan.</div>
+      <span class="q">Where will uploaded files (object storage) live?</span><div class="chips" data-k="objstore"></div>
+      <span class="q">Where will secrets be kept?</span><div class="chips" data-k="secrets"></div>
+      <span class="q">Who will operate it day to day?</span><div class="chips" data-k="operator"></div>
+    </section>
+
+    <section id="s-owners" data-title="Who will own what" data-need="owners">
+      <h3><span>3</span>Who will own what</h3>
+      <p>Emergent handles each of these for you today. After the move, each needs a named owner. Anything left
+        as not decided is a risk we will raise with you before cutover.</p>
+      <table><thead><tr><th>Responsibility</th><th style="width:210px">Owner after the move</th></tr></thead>
+        <tbody id="owners"></tbody></table>
+      <div class="note warn" id="ownerNote" hidden></div>
+    </section>
+
+    <section id="s-cost" data-title="What it will cost to run" data-need="traffic">
+      <h3><span>4</span>What it will cost to run</h3>
+      <p>An indicative monthly figure for the setup you described in section 2, so the comparison is made on
+        like-for-like numbers. Adjust the assumptions to match your plans.</p>
+      <span class="q">Monthly traffic</span><div class="chips" data-k="traffic"></div>
+      <span class="q">Should the app survive the loss of a server?</span><div class="chips" data-k="ha"></div>
+      <span class="q">Do you need point-in-time recovery for the database?</span><div class="chips" data-k="pitr"></div>
+      <span class="q">Separate staging environment?</span><div class="chips" data-k="staging"></div>
+      <div class="grid" style="margin-top:16px">
+        <div class="field"><label for="dbGB">Database size, GB (we will confirm from your app)</label><input type="number" min="0" id="dbGB" data-k="dbGB" placeholder="5"></div>
+        <div class="field"><label for="storGB">Uploaded files, GB (we will confirm from your app)</label><input type="number" min="0" id="storGB" data-k="storGB" placeholder="10"></div>
+      </div>
+      <table><thead><tr><th>Item</th><th class="num">USD / month</th></tr></thead><tbody id="costRows"></tbody></table>
+      <div class="totals" id="totals"></div>
+      <p class="hint" style="margin-top:12px">Indicative figures from public list prices, rounded. Not a quote.
+        Taxes, support plans and reserved-capacity discounts are not included.</p>
+      <p class="hint" id="assumed"></p>
+    </section>
+
+    <section id="s-process" data-title="Process">
+      <h3><span>5</span>Process</h3>
+      <p>This is the sequence we recommend. Everything up to the freeze happens beside your live app, so your
+        users notice nothing until the last two steps. If your team prefers a different order, move the steps
+        or describe your own below.</p>
+      <ol class="seq" id="seq"></ol>
+      <div class="actions">
+        <button id="seqReset">Reset to recommended</button>
+        <span class="hint" id="seqState"></span>
+      </div>
+      <label class="q" for="seqText">Your own preferred sequence, or steps we have missed</label>
+      <textarea id="seqText" data-k="seqText" placeholder="e.g. We need a security review before production setup"></textarea>
+    </section>
+
+    <section id="s-cutover" data-title="Cutover preferences" data-need="downtime">
+      <h3><span>6</span>Cutover preferences</h3>
+      <span class="q">How much downtime can you accept on the day?</span><div class="chips" data-k="downtime"></div>
+      <div class="grid" style="margin-top:16px">
+        <div class="field"><label for="date">Target date</label><input type="date" id="date" data-k="date"></div>
+        <div class="field"><label for="rollback">Days to keep the Emergent app as a fallback</label><input type="number" min="0" id="rollback" data-k="rollback" placeholder="14"></div>
+      </div>
+      <label class="q" for="notes">Anything else we should plan around?</label>
+      <textarea id="notes" data-k="notes" placeholder="Compliance deadlines, launches, contracts, seasonal peaks"></textarea>
+    </section>
+
+    <section id="s-project" data-title="Your project and contact" data-need="project,poc,email">
+      <h3><span>7</span>Your project and contact</h3>
+      <p>Last, who we should plan this with.</p>
+      <div class="grid">
+        <div class="field"><label for="project">Project or app name</label><input type="text" id="project" data-k="project"></div>
+        <div class="field"><label for="url">Live URL</label><input type="text" id="url" data-k="url" placeholder="https://"></div>
+        <div class="field"><label for="teamSize">Development team size</label><input type="number" min="0" id="teamSize" data-k="teamSize" placeholder="Number of engineers"></div>
+        <div class="field"><label for="poc">Named point of contact</label><input type="text" id="poc" data-k="poc" placeholder="Name and role"></div>
+        <div class="field"><label for="email">Contact email</label><input type="email" id="email" data-k="email"></div>
+        <div class="field"><label for="phone">Contact phone</label><input type="text" id="phone" data-k="phone" placeholder="With country code"></div>
+        <div class="field"><label for="hours">Availability hours</label><input type="text" id="hours" data-k="hours" placeholder="e.g. Mon to Fri, 10:00 to 18:00 IST"></div>
+      </div>
+    </section>
+
+    <section id="s-summary" data-title="Summary">
+      <h3>Summary</h3>
+      <p>Nothing leaves this page until you press send. That opens an email draft to your Emergent engineer with the summary below.</p>
+      <pre id="summary"></pre>
+      <div class="actions">
+        <button class="primary" id="copy">Send the summary to my engineer</button>
+        <button id="download">Download as JSON</button>
+        <span class="hint" id="copied"></span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ---------- Content: edit copy and rates here ----------
+const OPTIONS = {
+  reasons: [['workflow', 'I prefer my own coding tools'], ['cost', 'Cost'], ['control', 'Need my own cloud'],
+            ['compliance', 'Compliance and residency'], ['reliability', 'Reliability or performance'],
+            ['feature', 'A missing feature'], ['collab', 'Several people cannot work on the same project'], ['other', 'Something else']],
+  cloud: [['aws', 'AWS'], ['gcp', 'Google Cloud'], ['azure', 'Azure'], ['do', 'DigitalOcean'], ['unsure', 'Not decided']],
+  compute: [['containers', 'Managed containers (e.g. AWS ECS Fargate)'], ['vm', 'Virtual machines (e.g. AWS EC2)'], ['k8s', 'Kubernetes (e.g. AWS EKS)'], ['unsure', 'Not decided']],
+  dbhost: [['atlas', 'MongoDB Atlas (Emergent integrated transfer, fastest)'], ['docdb-aws', 'Amazon DocumentDB'], ['docdb-azure', 'Azure DocumentDB'],
+           ['do', 'DigitalOcean Managed MongoDB'], ['scalegrid', 'ScaleGrid'], ['self', 'MongoDB on your own servers (self-managed)'], ['unsure', 'Not decided']],
+  objstore: [['s3', 'Amazon S3'], ['gcs', 'Google Cloud Storage (GCS)'], ['azure', 'Azure Blob Storage'], ['s3compat', 'S3-compatible (e.g. Cloudflare R2, MinIO)'], ['unsure', 'Not decided']],
+  secrets: [['cloud', 'Cloud provider secret store (e.g. AWS Secrets Manager)'], ['k8s', 'Kubernetes secrets'], ['env', 'Environment variables on the server'], ['unsure', 'Not decided']],
+  operator: [['inhouse', 'In-house engineers'], ['agency', 'An agency or contractor'], ['founder', 'Me'], ['unsure', 'Not decided']],
+  traffic: [['xs', 'Under 10k requests'], ['s', 'Under 50k'], ['low', 'Under 100k'], ['med', '100k to 2M'], ['high', 'Over 2M'], ['unsure', 'Not sure']],
+  ha: [['yes', 'Yes'], ['no', 'No']],
+  pitr: [['yes', 'Yes'], ['no', 'No']],
+  staging: [['yes', 'Yes'], ['no', 'No']],
+  downtime: [['none', 'None'], ['mins', 'A few minutes'], ['hour', 'Up to an hour'], ['window', 'A planned overnight window']],
+};
+
+const RESPONSIBILITIES = [
+  ['deploy', 'Deployments and rollbacks', 'Shipping a change, and undoing it when it breaks'],
+  ['backup', 'Database backups and restore points', 'Taking them, storing them, and proving a restore works'],
+  ['tls', 'Domains, DNS and TLS certificates', 'Renewals fail silently until the site shows a warning'],
+  ['secrets', 'Secrets and key rotation', 'API keys, database passwords, who can read them'],
+  ['monitor', 'Monitoring, logs and alerts', 'Knowing it is down before your customers tell you'],
+  ['patch', 'Security patching', 'Operating system, database and runtime updates'],
+  ['scale', 'Scaling and capacity', 'Adding servers before a traffic spike, not during'],
+  ['oncall', 'Out-of-hours incidents', 'Someone reachable at 3am with access and context'],
+];
+// Recommended migration sequence. The customer can reorder it in the Process section.
+const STEPS = [
+  ['code', 'Sync the code to your GitHub', 'You hold the source before anything else moves'],
+  ['unlock', 'Replace Emergent-only parts', 'LLM key, file storage and sign-in, changed and tested while still on Emergent'],
+  ['staging', 'Set up the staging environment', 'Network, compute and load balancer in your cloud'],
+  ['secrets', 'Load staging secrets', 'Before any image runs, so nothing starts half-configured'],
+  ['stagedb', 'Copy the database to staging', 'A first full copy; your live database is only read'],
+  ['images', 'Build images and deploy to staging', 'Backend and frontend running at a private URL'],
+  ['test', 'Test on staging', 'Sign-in, payments, uploads and background jobs'],
+  ['prod', 'Set up production, without the database switch', 'Everything ready and idle, still pointing at nothing live'],
+  ['cutover', 'Freeze writes and cut the database over', 'Final copy of data and files, verified before going on'],
+  ['dns', 'Switch DNS and keep Emergent as fallback', 'Traffic moves; the old app stays untouched for the agreed window'],
+];
+const OWNER_CHOICES = [['', 'Select'], ['named', 'A named person on our team'], ['vendor', 'A vendor or contractor'], ['none', 'Not decided yet']];
+
+// What we suggest trying before leaving, keyed by reason id from OPTIONS.reasons.
+// Each entry: { title, body }. Reasons without an entry fall back to DEFAULT_OFFER.
+const OFFERS = {
+  workflow: {
+    title: 'Keep your tools and keep Emergent',
+    body: 'Emergent connects to Claude Code through MCP. You can keep writing code in your own editor and ' +
+          'agent while Emergent continues to run, deploy and back up the app. Worth a week of trying before a migration.',
+  },
+  cost: {
+    title: 'Compare the full cost first',
+    body: 'Section 4 puts your Emergent bill next to the cost of running this yourself, including the engineer ' +
+          'hours. If the gap is real, your engineer can review your plan and usage with you before you commit to a move.',
+  },
+  control: {
+    title: 'Plan the team before the cloud',
+    body: 'Running your own cloud takes either a dedicated DevOps engineer, or a fixed number of hours every ' +
+          'month from an engineer you already have. Once the database grows past about 1 GB, add database ' +
+          'engineering time for backups, indexing and recovery. Section 4 prices the hours option.',
+  },
+  compliance: {
+    title: 'Emergent may already meet your requirement',
+    body: 'Emergent is ISO 27001:2022 certified and SOC 2 and GDPR compliant. Enterprise plans include a BAA, and ' +
+          'regulated data such as health records can stay inside your own VPC, so you can meet HIPAA and COPPA ' +
+          'obligations and still ship at Emergent speed. Send us the exact requirement and we will confirm.',
+  },
+  reliability: {
+    title: 'Let us investigate the incidents',
+    body: 'Give us the dates and what you saw. Your engineer will trace each one. A new platform inherits the same ' +
+          'application bugs, so it is worth knowing the cause before moving.',
+  },
+  feature: {
+    title: 'Tell us what is missing',
+    body: 'Name the feature and what it blocks. It may exist already, be close, or have a workaround that is ' +
+          'quicker than a migration.',
+  },
+  collab: {
+    title: 'Your team can work in parallel today',
+    body: 'Engineers can develop on their own GitHub branches outside Emergent and merge them back. With the ' +
+          'Emergent MCP, Claude can also plan the work so several people build in parallel without colliding.',
+  },
+};
+const DEFAULT_OFFER = { title: 'Let us look at this first',
+  body: 'Your engineer will review this with you before any migration work starts. Some of these have a fix that is quicker than a move.' };
+
+// Set this to the FDE's address before sharing; empty opens a draft with no recipient.
+const ENGINEER_EMAIL = '';
+
+// Indicative USD list prices per month. Verify before sharing externally.
+const RATES = {
+  cloud: {
+    aws:   { name: 'AWS',          vm: 30, lb: 22, nat: 33, disk: 0.08, obj: 0.023, egress: 0.09,  k8s: 73 },
+    gcp:   { name: 'Google Cloud', vm: 25, lb: 18, nat: 32, disk: 0.10, obj: 0.020, egress: 0.12,  k8s: 73 },
+    azure: { name: 'Azure',        vm: 30, lb: 18, nat: 32, disk: 0.08, obj: 0.018, egress: 0.087, k8s: 73 },
+    do:    { name: 'DigitalOcean', vm: 24, lb: 12, nat: 0,  disk: 0.10, obj: 0.020, egress: 0.01,  k8s: 0 },
+  },
+  managedDb: [[10, 60], [50, 150], [200, 400], [Infinity, 760]],   // [up to GB, USD/month] for a 3-node cluster
+  backupPerGB: 0.14, pitrPerGB: 0.20, pitrClusterShare: 0.20,
+  traffic: { xs: { vms: 1, egressGB: 5, logs: 5 }, s: { vms: 1, egressGB: 20, logs: 10 }, low: { vms: 1, egressGB: 50, logs: 15 }, med: { vms: 2, egressGB: 300, logs: 50 }, high: { vms: 4, egressGB: 1500, logs: 150 } },
+  engineerRate: 20,          // USD per hour, fixed
+  emergentPlan: [20, 220],   // USD per month, lowest to highest plan
+  migrationHours: 80,   // one-time: 10 working days of DevOps
+  opsHours: { base: 6, ha: 4, k8s: 12, selfDb: 10, pitr: 2 },
+};
+
+// ---------- State ----------
+const KEY = 'emergent-transition-v1';
+let state = { owners: {}, reasons: [], seq: [] };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const num = (v, d) => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : d; };
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const labelOf = (k, v) => (OPTIONS[k].find(o => o[0] === v) || [, ''])[1];
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  $('#saved').textContent = 'Saved in this browser at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  render();
+}
+
+// ---------- Cost model ----------
+function estimate(s) {
+  const c = RATES.cloud[s.cloud] || RATES.cloud.aws;
+  const t = RATES.traffic[s.traffic] || RATES.traffic.med;   // 'unsure' is priced as the middle tier
+  const envs = s.staging === 'yes' ? 2 : 1, ha = s.ha === 'yes', k8s = s.compute === 'k8s', self = s.dbhost === 'self';
+  const dbGB = num(s.dbGB, 5), storGB = num(s.storGB, 10);
+  const vms = Math.max(t.vms, k8s ? 3 : ha ? 2 : 1);
+  const rows = [['Application servers', vms * envs + ' servers across ' + envs + ' environment' + (envs > 1 ? 's' : ''), vms * c.vm * envs]];
+  if (k8s && c.k8s) rows.push(['Kubernetes control plane', 'Charged per cluster', c.k8s * envs]);
+  rows.push(['Load balancer and outbound gateway', 'Fixed charges before any traffic', (c.lb + c.nat) * envs]);
+  let db;
+  if (self) {
+    const nodes = ha ? 3 : 1;
+    db = nodes * (c.vm * 2 + dbGB * 3 * c.disk);
+    rows.push(['Database servers, self-hosted', nodes + ' node' + (nodes > 1 ? 's' : '') + ' with disk headroom', db]);
+  } else {
+    db = RATES.managedDb.find(r => dbGB <= r[0])[1];
+    rows.push(['Managed database cluster', 'Three-node cluster sized for ' + dbGB + ' GB', db]);
+  }
+  rows.push(['Database backups', 'Daily snapshots, two copies retained', dbGB * 2 * RATES.backupPerGB]);
+  if (s.pitr === 'yes') rows.push(['Point-in-time recovery', 'Continuous change log on top of snapshots', dbGB * RATES.pitrPerGB + db * RATES.pitrClusterShare]);
+  rows.push(['File storage', storGB + ' GB', storGB * c.obj]);
+  rows.push(['Outbound data transfer', t.egressGB + ' GB', t.egressGB * c.egress]);
+  rows.push(['Logs and monitoring', 'Ingestion and retention', t.logs]);
+  const infra = rows.reduce((a, r) => a + r[2], 0);
+  const h = RATES.opsHours;
+  const hours = h.base + (ha ? h.ha : 0) + (k8s ? h.k8s : 0) + (self ? h.selfDb : 0) + (s.pitr === 'yes' ? h.pitr : 0);
+  const people = hours * RATES.engineerRate;
+  const oneTime = RATES.migrationHours * RATES.engineerRate;
+  return { cloud: c.name, rows, infra, hours, people, total: infra + people, oneTime };
+}
+
+// ---------- Rendering ----------
+function buildControls() {
+  $$('.chips').forEach(box => {
+    const k = box.dataset.k, multi = 'multi' in box.dataset;
+    box.setAttribute('role', 'group');
+    OPTIONS[k].forEach(([v, text]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = text; b.dataset.v = v;
+      b.onclick = () => {
+        if (multi) { const a = state[k] || []; state[k] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; }
+        else state[k] = state[k] === v ? '' : v;
+        save();
+      };
+      box.appendChild(b);
+    });
+  });
+  $$('[data-k]:not(.chips)').forEach(el => {
+    el.value = state[el.dataset.k] || '';
+    el.oninput = () => { state[el.dataset.k] = el.value; save(); };
+  });
+  const body = $('#owners');
+  RESPONSIBILITIES.forEach(([id, name, why]) => {
+    const tr = body.insertRow();
+    const td = tr.insertCell(); td.textContent = name;
+    const sm = document.createElement('small'); sm.textContent = why; td.appendChild(sm);
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Owner for ' + name);
+    OWNER_CHOICES.forEach(([v, t]) => sel.add(new Option(t, v)));
+    sel.value = state.owners[id] || '';
+    sel.onchange = () => { state.owners[id] = sel.value; save(); };
+    tr.insertCell().appendChild(sel);
+  });
+  $$('section').forEach(sec => {
+    const a = document.createElement('a'); a.href = '#' + sec.id; a.textContent = sec.dataset.title; $('#outline').appendChild(a);
+  });
+}
+
+function seqOrder() {
+  const known = STEPS.map(s => s[0]), kept = (state.seq || []).filter(id => known.includes(id));
+  return [...kept, ...known.filter(id => !kept.includes(id))];
+}
+function seqChanged() { return seqOrder().join() !== STEPS.map(s => s[0]).join(); }
+function renderSeq(focus) {
+  const ol = $('#seq'), order = seqOrder(); ol.textContent = '';
+  order.forEach((id, i) => {
+    const [, title, why] = STEPS.find(s => s[0] === id);
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
+    const t = document.createElement('span'); t.className = 't'; t.textContent = title;
+    const sm = document.createElement('small'); sm.textContent = why; t.appendChild(sm);
+    li.append(n, t);
+    [[-1, '\u2191', 'earlier'], [1, '\u2193', 'later']].forEach(([d, arrow, word]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = arrow;
+      b.setAttribute('aria-label', 'Move "' + title + '" ' + word); b.dataset.f = id + d;
+      b.disabled = i + d < 0 || i + d >= order.length;
+      b.onclick = () => { const o = seqOrder(); [o[i], o[i + d]] = [o[i + d], o[i]]; state.seq = o; save(); renderSeq(id + d); };
+      li.appendChild(b);
+    });
+    ol.appendChild(li);
+  });
+  $('#seqState').textContent = seqChanged() ? 'You have changed the order.' : 'Recommended order.';
+  const again = focus && ol.querySelector('[data-f="' + focus + '"]:not(:disabled)'); if (again) again.focus();
+}
+
+function filled(key) {
+  if (key === 'owners') return RESPONSIBILITIES.every(r => state.owners[r[0]]);
+  const v = state[key]; return Array.isArray(v) ? v.length > 0 : !!v;
+}
+
+function render() {
+  $$('.chips').forEach(box => { const v = state[box.dataset.k];
+    $$('.chip', box).forEach(b => b.setAttribute('aria-pressed', Array.isArray(v) ? v.includes(b.dataset.v) : v === b.dataset.v)); });
+
+  const offers = $('#offers'); offers.textContent = '';
+  (state.reasons || []).forEach(r => {
+    const o = OFFERS[r] || DEFAULT_OFFER;
+    if (!OFFERS[r] && offers.querySelector('[data-default]')) return;
+    const d = document.createElement('div'); d.className = 'note'; if (!OFFERS[r]) d.dataset.default = '';
+    const b = document.createElement('b'); b.textContent = o.title; d.append(b, o.body); offers.appendChild(d);
+  });
+
+  $('#docdbNote').hidden = !(state.dbhost || '').startsWith('docdb');
+  const open = RESPONSIBILITIES.filter(r => !state.owners[r[0]] || state.owners[r[0]] === 'none').length;
+  const on = $('#ownerNote'); on.hidden = open === 0;
+  on.textContent = open + ' of ' + RESPONSIBILITIES.length + ' responsibilities have no owner yet.';
+
+  const e = estimate(state), rows = $('#costRows'); rows.textContent = '';
+  e.rows.forEach(([name, detail, amt]) => {
+    const tr = rows.insertRow(); const td = tr.insertCell(); td.textContent = name;
+    const sm = document.createElement('small'); sm.textContent = detail; td.appendChild(sm);
+    const n = tr.insertCell(); n.className = 'num'; n.textContent = usd(amt);
+  });
+  const tr = rows.insertRow(); tr.className = 'total'; tr.insertCell().textContent = 'Infrastructure on ' + e.cloud;
+  const n = tr.insertCell(); n.className = 'num'; n.textContent = usd(e.infra);
+  const [lo, hi] = RATES.emergentPlan, signed = n => (n >= 0 ? '+' : '-') + usd(Math.abs(n));
+  const cards = [[usd(e.infra), 'Infrastructure per month'], [usd(e.people), e.hours + ' engineer hours per month to operate it'],
+    [usd(e.total), 'Total per month on your own cloud'],
+    [usd(lo) + ' to ' + usd(hi), 'Emergent plans per month'],
+    [signed(e.total - hi) + ' to ' + signed(e.total - lo), 'Difference per month'],
+    [usd(e.oneTime), 'One-time cost of moving: ' + RATES.migrationHours + ' DevOps hours (10 days)']];
+  $('#assumed').textContent = 'Rates assumed: engineer time at ' + usd(RATES.engineerRate) + ' an hour; Emergent plans from ' + usd(lo) + ' to ' + usd(hi) +
+    ' a month; moving takes ' + RATES.migrationHours + ' DevOps hours.';
+  const tot = $('#totals'); tot.textContent = '';
+  cards.forEach(([big, small]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = big;
+    const s = document.createElement('span'); s.textContent = small; d.append(b, s); tot.appendChild(d); });
+
+  const secs = $$('section[data-need]'), done = secs.filter(s => s.dataset.need.split(',').every(filled)).length;
+  $('#bar').style.width = (100 * done / secs.length) + '%'; $('#pct').textContent = done + ' of ' + secs.length;
+  $('#summary').textContent = summaryText(e, open);
+}
+
+function summaryText(e, open) {
+  const s = state, pick = k => labelOf(k, s[k]) || 'not answered';
+  const owners = RESPONSIBILITIES.map(r => '  ' + r[1] + ': ' + ((OWNER_CHOICES.find(o => o[0] === (s.owners[r[0]] || '')) || [])[1] || 'Select').replace('Select', 'not answered'));
+  return [
+    'TRANSITION PLANNING: ' + (s.project || 'unnamed project'),
+    'URL: ' + (s.url || '-') + '   Dev team size: ' + (s.teamSize || '-'),
+    'Point of contact: ' + (s.poc || '-') + ' <' + (s.email || '-') + '>  ' + (s.phone || '-') + '   Available: ' + (s.hours || '-'),
+    '',
+    'Reasons: ' + ((s.reasons || []).map(r => labelOf('reasons', r)).join('; ') || 'not answered'),
+    'What would have kept them: ' + (s.whyText || '-'),
+    '',
+    'Target: ' + pick('cloud') + ', ' + pick('compute') + ', database: ' + pick('dbhost') + ', object storage: ' + pick('objstore') + ', secrets: ' + pick('secrets') + ', operated by: ' + pick('operator'),
+    'Database: ' + num(s.dbGB, 5) + ' GB   Files: ' + num(s.storGB, 10) + ' GB (customer estimate, confirm in audit)',
+    '',
+    'Ownership after the move (' + open + ' open):', ...owners,
+    '',
+    'Indicative run cost: ' + usd(e.infra) + ' infrastructure + ' + usd(e.people) + ' operations (' + e.hours + ' h) = ' + usd(e.total) + ' per month',
+    'One-time cost of moving: ' + usd(e.oneTime) + ' (' + RATES.migrationHours + ' DevOps hours)',
+    'Rates assumed: ' + usd(RATES.engineerRate) + '/h engineer time; Emergent plans ' + usd(RATES.emergentPlan[0]) + ' to ' + usd(RATES.emergentPlan[1]) + ' per month',
+    'Assumptions: traffic ' + pick('traffic') + ', survive server loss ' + pick('ha') + ', point-in-time recovery ' + pick('pitr') + ', staging ' + pick('staging'),
+    '',
+    'Sequence (' + (seqChanged() ? 'customer changed the order' : 'recommended order') + '):',
+    ...seqOrder().map((id, i) => '  ' + (i + 1) + '. ' + STEPS.find(x => x[0] === id)[1]),
+    'Sequence notes: ' + (s.seqText || '-'),
+    '',
+    'Cutover: downtime ' + pick('downtime') + ', target date ' + (s.date || '-') + ', fallback kept ' + num(s.rollback, 14) + ' days',
+    'Notes: ' + (s.notes || '-'),
+  ].join('\n');
+}
+
+// ---------- Wiring ----------
+buildControls(); render(); renderSeq();
+$('#seqReset').onclick = () => { state.seq = []; save(); renderSeq(); };
+$('#copy').onclick = async () => {
+  const text = $('#summary').textContent; let copied = true;
+  try { await navigator.clipboard.writeText(text); } catch (e) { copied = false; }
+  location.href = 'mailto:' + ENGINEER_EMAIL + '?subject=' + encodeURIComponent('Transition planning: ' + (state.project || 'our project')) +
+    '&body=' + encodeURIComponent(text);
+  $('#copied').textContent = 'Email draft opened.' + (copied ? ' The summary is also copied, in case the draft is cut short.' : '');
+};
+$('#download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ answers: state, estimate: estimate(state) }, null, 2)], { type: 'application/json' }));
+  a.download = 'transition-planning.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+const spy = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting)
+  $$('#outline a').forEach(a => a.classList.toggle('on', a.hash === '#' + en.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+$$('section').forEach(s => spy.observe(s));
+</script>
+</body>
+</html>
